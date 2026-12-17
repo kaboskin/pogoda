@@ -7,12 +7,13 @@
 <style>
   body {
     font-family: Arial, sans-serif;
-    background: #1e3a5f;
+    background: #2b6cb0;
     color: #fff;
     display: flex;
     justify-content: center;
     padding-top: 60px;
     margin: 0;
+    transition: background 1s;
   }
   .card {
     background: rgba(255, 255, 255, 0.1);
@@ -49,8 +50,8 @@
 </head>
 <body>
 <div class="card">
-  <h1>🌤 Прибор погоды</h1>
-  <input id="city" placeholder="Введите город" value="Ярославль">
+  <h1>🌤 Погода</h1>
+  <input id="city" placeholder="Введите город">
   <br>
   <button onclick="getWeather()">Узнать погоду</button>
   <div id="result">Введите город и нажмите кнопку</div>
@@ -69,6 +70,26 @@ const codes = {
   85: "🌨 Снегопад", 86: "🌨 Сильный снегопад",
   95: "⛈ Гроза", 96: "⛈ Гроза с градом", 99: "⛈ Сильная гроза с градом"
 };
+
+// цвет фона для каждого типа погоды
+const colors = {
+  sun:  "#2b6cb0",   // ясно — яркий синий
+  part: "#3a5f8a",   // переменная облачность
+  cloud:"#4a5666",   // облачно, туман — сероватый
+  rain: "#2d3748",   // дождь — тёмно-серый
+  snow: "#55708c",   // снег — холодный серо-голубой
+  storm:"#1a202c"    // гроза — почти чёрный
+};
+
+function bgColor(code) {
+  if ([0, 1].includes(code)) return colors.sun;
+  if ([2, 3].includes(code)) return colors.part;
+  if ([45, 48].includes(code)) return colors.cloud;
+  if ([51, 53, 55, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return colors.rain;
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return colors.snow;
+  if ([95, 96, 99].includes(code)) return colors.storm;
+  return colors.part;
+}
 
 async function getWeather() {
   const city = document.getElementById("city").value.trim();
@@ -93,6 +114,10 @@ async function getWeather() {
 
     const cur = w.current_weather;
     const desc = codes[cur.weathercode] || "";
+
+    // меняем фон под текущую погоду
+    document.body.style.background = bgColor(cur.weathercode);
+
     out.innerHTML =
       "<div>" + place.name + "</div>" +
       "<div class='temp'>" + cur.temperature + " °C</div>" +
