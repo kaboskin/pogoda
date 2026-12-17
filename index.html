@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Погода</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #1e3a5f;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    padding-top: 60px;
+    margin: 0;
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 30px;
+    text-align: center;
+    max-width: 320px;
+  }
+  input {
+    font-size: 18px;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    text-align: center;
+    width: 220px;
+  }
+  button {
+    font-size: 18px;
+    padding: 10px 24px;
+    margin-top: 12px;
+    border-radius: 8px;
+    border: none;
+    background: #4CAF50;
+    color: #fff;
+    font-weight: bold;
+  }
+  #result {
+    margin-top: 20px;
+    font-size: 20px;
+    line-height: 1.5;
+  }
+  .temp { font-size: 48px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🌤 Прибор погоды</h1>
+  <input id="city" placeholder="Введите город" value="Ярославль">
+  <br>
+  <button onclick="getWeather()">Узнать погоду</button>
+  <div id="result">Введите город и нажмите кнопку</div>
+</div>
+
+<script>
+const codes = {
+  0: "☀️ Ясно", 1: "🌤 В основном ясно", 2: "⛅ Переменная облачность",
+  3: "☁️ Облачно", 45: "🌫 Туман", 48: "🌫 Изморозь",
+  51: "🌦 Морось", 53: "🌦 Морось", 55: "🌦 Морось",
+  61: "🌧 Дождь", 63: "🌧 Дождь", 65: "🌧 Сильный дождь",
+  66: "🌧 Ледяной дождь", 67: "🌧 Ледяной дождь",
+  71: "🌨 Снег", 73: "🌨 Снег", 75: "🌨 Сильный снег",
+  77: "🌨 Снежные зёрна",
+  80: "🌦 Ливень", 81: "🌦 Ливень", 82: "⛈ Сильный ливень",
+  85: "🌨 Снегопад", 86: "🌨 Сильный снегопад",
+  95: "⛈ Гроза", 96: "⛈ Гроза с градом", 99: "⛈ Сильная гроза с градом"
+};
+
+async function getWeather() {
+  const city = document.getElementById("city").value.trim();
+  const out = document.getElementById("result");
+  if (!city) { out.textContent = "Введите название города"; return; }
+
+  out.textContent = "Загружаю...";
+  try {
+    const geo = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?name=" +
+      encodeURIComponent(city) + "&count=1&language=ru&format=json"
+    ).then(r => r.json());
+
+    if (!geo.results) { out.textContent = "Город не найден"; return; }
+    const place = geo.results[0];
+
+    const w = await fetch(
+      "https://api.open-meteo.com/v1/forecast?latitude=" + place.latitude +
+      "&longitude=" + place.longitude +
+      "&current_weather=true&windspeed_unit=ms"
+    ).then(r => r.json());
+
+    const cur = w.current_weather;
+    const desc = codes[cur.weathercode] || "";
+    out.innerHTML =
+      "<div>" + place.name + "</div>" +
+      "<div class='temp'>" + cur.temperature + " °C</div>" +
+      "<div>" + desc + "</div>" +
+      "<div>Ветер: " + cur.windspeed + " м/с</div>";
+  } catch (e) {
+    out.textContent = "Не получилось. Проверь интернет.";
+  }
+}
+</script>
+</body>
+</html>
