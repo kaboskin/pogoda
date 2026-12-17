@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Погода</title>
+<meta name="description" content="Прогноз погоды по городам через Open‑Meteo: температура, ветер, описание погоды. Простой и быстрый виджет.">
+<meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер">
+<link rel="canonical" href="ССЫЛКА_НА_ТВОЙ_САЙТ">
 <style>
   body {
     font-family: Arial, sans-serif;
@@ -46,6 +49,31 @@
     line-height: 1.5;
   }
   .temp { font-size: 48px; font-weight: bold; }
+
+  /* блок городов внизу */
+  .cities {
+    margin-top: 30px;
+    text-align: left;
+  }
+  .cities h2 {
+    font-size: 18px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .city-item {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .city-item:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .city-item .city-temp {
+    font-weight: bold;
+  }
 </style>
 </head>
 <body>
@@ -55,6 +83,13 @@
   <br>
   <button onclick="getWeather()">Узнать погоду</button>
   <div id="result">Введите город и нажмите кнопку</div>
+
+  <div class="cities">
+    <h2>Погода сейчас в городах:</h2>
+    <div id="cities-list">
+      <div class="city-item">Загружаю города...</div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -91,6 +126,54 @@ function bgColor(code) {
   return colors.part;
 }
 
+// список городов для блока внизу
+const popularCities = [
+  { name: "Москва", lat: 55.7558, lon: 37.6173 },
+  { name: "Санкт-Петербург", lat: 59.9391, lon: 30.3159 },
+  { name: "Севастополь", lat: 44.6167, lon: 33.5254 },
+  { name: "Ярославль", lat: 57.6299, lon: 39.8737 },
+  { name: "Владивосток", lat: 43.1155, lon: 131.8855 }
+];
+
+// получить погоду по координатам (для блока городов)
+async function fetchWeatherByCoords(lat, lon) {
+  const w = await fetch(
+    "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
+    "&longitude=" + lon +
+    "&current_weather=true&windspeed_unit=ms"
+  ).then(r => r.json());
+  return w.current_weather;
+}
+
+// заполнить блок городов при загрузке страницы
+async function loadCities() {
+  const list = document.getElementById("cities-list");
+  list.innerHTML = "";
+  for (const c of popularCities) {
+    const item = document.createElement("div");
+    item.className = "city-item";
+    item.textContent = c.name + ": загрузка...";
+    // при клике на город — подставить его в поиск и показать погоду
+    item.onclick = function() {
+      document.getElementById("city").value = c.name;
+      getWeather();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    list.appendChild(item);
+
+    try {
+      const cur = await fetchWeatherByCoords(c.lat, c.lon);
+      const desc = codes[cur.weathercode] || "";
+      item.innerHTML =
+        "<b>" + c.name + "</b><br>" +
+        "<span class='city-temp'>" + cur.temperature + " °C</span> " + desc +
+        "<br>Ветер: " + cur.windspeed + " м/с";
+    } catch (e) {
+      item.textContent = c.name + ": не удалось загрузить";
+    }
+  }
+}
+
 async function getWeather() {
   const city = document.getElementById("city").value.trim();
   const out = document.getElementById("result");
@@ -105,14 +188,9 @@ async function getWeather() {
 
     if (!geo.results) { out.textContent = "Город не найден"; return; }
     const place = geo.results[0];
+    document.title = place.name + " — Погода";
 
-    const w = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=" + place.latitude +
-      "&longitude=" + place.longitude +
-      "&current_weather=true&windspeed_unit=ms"
-    ).then(r => r.json());
-
-    const cur = w.current_weather;
+    const cur = await fetchWeatherByCoords(place.latitude, place.longitude);
     const desc = codes[cur.weathercode] || "";
 
     // меняем фон под текущую погоду
@@ -127,6 +205,9 @@ async function getWeather() {
     out.textContent = "Не получилось. Проверь интернет.";
   }
 }
+
+// загрузить блок городов сразу при открытии сайта
+loadCities();
 </script>
 </body>
 </html>
