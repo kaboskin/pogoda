@@ -3,12 +3,10 @@
 <head>
   <meta name="yandex-verification" content="ec4e54540774f7e1" />
   <meta charset="UTF-8">
-  <!-- Стандартный viewport. Запрет зума (user-scalable=no) на iPhone всё равно игнорируется при фокусе на инпуте, 
-       поэтому мы решаем проблему дизайном, а не запретами -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Погода онлайн</title>
-  <meta name="description" content="Узнайте погоду в любом городе мира за секунду. Простой и быстрый прогноз без регистрации.">
-  <meta name="keywords" content="погода, прогноз погоды, температура, ветер, осадки">
+  <title>Погода</title>
+  <meta name="description" content="Прогноз погоды в любом городе мира: температура, ветер, почасовой прогноз. Просто введите название города.">
+  <meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер">
   <link rel="canonical" href="https://kaboskin.github.io/pogoda/">
   <style>
     body {
@@ -29,26 +27,19 @@
       max-width: 480px;
       width: 96%;
     }
-    
-    /* Стили для поля ввода, чтобы оно было удобным на телефоне */
     input#city {
-      font-size: 20px; /* Крупный шрифт, чтобы не хотелось приближать */
+      font-size: 20px;
       padding: 15px;
       border-radius: 8px;
       border: none;
       text-align: center;
       width: 100%;
-      box-sizing: border-box; /* Чтобы padding не ломал ширину */
+      box-sizing: border-box;
       outline: none;
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
+      background: #fff;
+      color: #333;
       margin-bottom: 10px;
-      caret-color: #fff; /* Цвет курсора */
     }
-    input#city::placeholder {
-      color: rgba(255, 255, 255, 0.7);
-    }
-
     button {
       font-size: 18px;
       padding: 12px 24px;
@@ -58,33 +49,39 @@
       color: #fff;
       font-weight: bold;
       cursor: pointer;
-      width: 100%;
     }
-    button:active {
-      background: #45a049;
-    }
-
     #result {
       margin-top: 16px;
       font-size: 18px;
       line-height: 1.4;
     }
     .temp { font-size: 42px; font-weight: bold; }
+    .error-msg {
+      color: #ffcccc;
+      background: rgba(0,0,0,0.3);
+      padding: 10px;
+      border-radius: 8px;
+    }
 
-    /* Блок почасового прогноза */
+    /* блок почасового прогноза */
     .hours {
       margin-top: 20px;
       display: none;
+    }
+    .hours h2, .cities h2 {
+      font-size: 17px;
+      text-align: center;
+      margin-bottom: 10px;
     }
     .hours-scroll {
       display: flex;
       overflow-x: auto;
       padding-bottom: 8px;
-      -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
+      -webkit-overflow-scrolling: touch;
     }
     .hour-box {
       flex: 0 0 auto;
-      min-width: 60px;
+      min-width: 62px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 10px;
       padding: 8px 4px;
@@ -101,27 +98,22 @@
       margin-bottom: 4px;
     }
     .hour-box .h-temp {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: bold;
     }
     .hour-box .h-desc {
       margin: 3px 0;
-      font-size: 14px;
+      font-size: 16px;
     }
     .hour-box .h-wind {
       font-size: 11px;
       opacity: 0.8;
     }
 
-    /* Блок городов внизу */
+    /* блок городов внизу */
     .cities {
       margin-top: 24px;
       text-align: left;
-    }
-    .cities h2 {
-      font-size: 16px;
-      text-align: center;
-      margin-bottom: 10px;
     }
     .city-item {
       background: rgba(255, 255, 255, 0.12);
@@ -130,38 +122,20 @@
       margin-bottom: 8px;
       font-size: 15px;
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
     .city-item:hover {
       background: rgba(255, 255, 255, 0.22);
     }
     .city-item .city-temp {
       font-weight: bold;
-      margin-left: 10px;
-    }
-    
-    .loader {
-      font-size: 18px;
-      opacity: 0.7;
-    }
-    .error-msg {
-      color: #ffcccc;
-      background: rgba(0,0,0,0.3);
-      padding: 10px;
-      border-radius: 8px;
     }
   </style>
 </head>
 <body>
 <div class="card">
   <h1>🌤 Погода</h1>
-  
-  <!-- Поле ввода теперь крупное и удобное -->
-  <input type="text" id="city" placeholder="Введите город (например, Москва)">
+  <input type="text" id="city" placeholder="Введите город">
   <button onclick="getWeather()">Узнать погоду</button>
-  
   <div id="result">Введите город и нажмите кнопку</div>
 
   <div class="hours" id="hours-block">
@@ -210,33 +184,16 @@ function bgColor(code) {
   return colors.part;
 }
 
-// Список городов для нижнего блока (статичный, но их можно менять)
-const cityList = [
+// города для нижнего блока
+const popularCities = [
   { name: "Москва", lat: 55.7558, lon: 37.6173 },
   { name: "Санкт-Петербург", lat: 59.9391, lon: 30.3159 },
-  { name: "Екатеринбург", lat: 56.8380, lon: 60.5975 },
-  { name: "Новосибирск", lat: 55.0415, lon: 82.9346 },
-  { name: "Казань", lat: 55.7964, lon: 49.1088 }
+  { name: "Ярославль", lat: 57.6299, lon: 39.8737 },
+  { name: "Севастополь", lat: 44.6167, lon: 33.5254 },
+  { name: "Владивосток", lat: 43.1155, lon: 131.8855 }
 ];
 
-// Функция поиска координат по названию города (Геокодирование)
-async function geocode(cityName) {
-  // Используем бесплатный Nominatim (OpenStreetMap). 
-  // Важно: User-Agent должен быть уникальным, иначе API заблокирует запросы.
-  const url = `https://nominatim.openstreetmap.org/search?q=\${encodeURIComponent(cityName)}&format=json&limit=1`;
-  
-  const headers = new Headers();
-  headers.append('User-Agent', 'MyWeatherWidget/1.0 (contact@example.com)'); // Обязательно для Nominatim
-
-  const response = await fetch(url, { headers: headers });
-  const data = await response.json();
-  
-  if (data.length > 0) {
-    return { lat: parseFloat(data.lat), lon: parseFloat(data.lon) };
-  }
-  throw new Error("Город не найден");
-}
-
+// текущая погода по координатам
 async function fetchWeatherByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
@@ -246,6 +203,7 @@ async function fetchWeatherByCoords(lat, lon) {
   return w.current_weather;
 }
 
+// почасовой прогноз по координатам (на сегодня)
 async function fetchHourlyByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
@@ -256,6 +214,19 @@ async function fetchHourlyByCoords(lat, lon) {
   return w.hourly;
 }
 
+// поиск города по названию (Open-Meteo, работает по-русски)
+async function geocode(cityName) {
+  const geo = await fetch(
+    "https://geocoding-api.open-meteo.com/v1/search?name=" +
+    encodeURIComponent(cityName) +
+    "&count=1&language=ru&format=json"
+  ).then(r => r.json());
+
+  if (!geo.results) throw new Error("Город не найден");
+  return geo.results[0];
+}
+
+// показать почасовой прогноз квадратиками
 function showHourly(hourly) {
   const block = document.getElementById("hours-block");
   const list = document.getElementById("hours-list");
@@ -268,21 +239,20 @@ function showHourly(hourly) {
     const box = document.createElement("div");
     const hour = Number(hourly.time[i].slice(11, 13));
     box.className = "hour-box" + (hour === nowHour ? " now" : "");
-    
-    // Берем описание погоды, убираем эмодзи для краткости в карточке, если нужно
-    const descText = codes[hourly.weathercode[i]] || "";
-    const emoji = descText.split(' '); 
-    const textOnly = descText.split(' ').slice(1).join(' ');
+
+    const full = codes[hourly.weathercode[i]] || "";
+    const emoji = full.split(" ")[0];        // только иконка
+    const text = full.split(" ").slice(1).join(" "); // только текст
 
     box.innerHTML =
       "<div class='h-time'>" + String(hour).padStart(2, "0") + ":00</div>" +
       "<div class='h-temp'>" + Math.round(hourly.temperature_2m[i]) + "°</div>" +
-      "<div class='h-desc'>" + emoji + " " + textOnly + "</div>" +
+      "<div class='h-desc'>" + emoji + "</div>" +
       "<div class='h-wind'>" + hourly.windspeed_10m[i] + " м/с</div>";
     list.appendChild(box);
   }
 
-  // Прокрутка к текущему часу
+  // прокрутка только внутри строки, страницу не двигаем
   const nowBox = list.querySelector(".now");
   if (nowBox) {
     const container = document.getElementById("hours-list");
@@ -293,17 +263,16 @@ function showHourly(hourly) {
   }
 }
 
+// заполнить блок городов при загрузке страницы
 async function loadCities() {
   const list = document.getElementById("cities-list");
   list.innerHTML = "";
-  for (const c of cityList) {
+  for (const c of popularCities) {
     const item = document.createElement("div");
     item.className = "city-item";
     item.textContent = c.name + ": загрузка...";
-    
-    // Клик по городу в списке тоже работает
     item.onclick = function() {
-      document.getElementById('city').value = c.name;
+      document.getElementById("city").value = c.name;
       getWeather();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -313,65 +282,45 @@ async function loadCities() {
       const cur = await fetchWeatherByCoords(c.lat, c.lon);
       const desc = codes[cur.weathercode] || "";
       item.innerHTML =
-        "<span>" + c.name + "</span>" +
-        "<span class='city-temp'>" + cur.temperature + " °C</span> " + desc;
+        "<b>" + c.name + "</b><br>" +
+        "<span class='city-temp'>" + cur.temperature + " °C</span> " + desc +
+        "<br>Ветер: " + cur.windspeed + " м/с";
     } catch (e) {
-      item.textContent = c.name + ": ошибка";
+      item.textContent = c.name + ": не удалось загрузить";
     }
   }
 }
 
 async function getWeather() {
-  const input = document.getElementById("city");
+  const city = document.getElementById("city").value.trim();
   const out = document.getElementById("result");
-  const btn = document.querySelector("button");
-  
-  const cityName = input.value.trim();
-  if (!cityName) {
-    out.innerHTML = "<div class='error-msg'>Пожалуйста, введите название города!</div>";
-    return;
-  }
+  if (!city) { out.innerHTML = "<div class='error-msg'>Введите название города</div>"; return; }
 
-  // Блокируем интерфейс во время загрузки
-  input.disabled = true;
-  btn.disabled = true;
-  btn.textContent = "Ищу город...";
-  out.innerHTML = "<div class='loader'>Ищу координаты для \"" + cityName + "\"...</div>";
-
+  out.innerHTML = "Загружаю...";
   try {
-    // 1. Ищем координаты
-    const coords = await geocode(cityName);
-    
-    // 2. Получаем погоду
+    const place = await geocode(city);
+    document.title = place.name + " — Погода";
+
     const [cur, hourly] = await Promise.all([
-      fetchWeatherByCoords(coords.lat, coords.lon),
-      fetchHourlyByCoords(coords.lat, coords.lon)
+      fetchWeatherByCoords(place.latitude, place.longitude),
+      fetchHourlyByCoords(place.latitude, place.longitude)
     ]);
-    
     const desc = codes[cur.weathercode] || "";
+
     document.body.style.background = bgColor(cur.weathercode);
 
     out.innerHTML =
-      "<div>" + cityName + "</div>" +
+      "<div>" + place.name + "</div>" +
       "<div class='temp'>" + cur.temperature + " °C</div>" +
       "<div>" + desc + "</div>" +
       "<div>Ветер: " + cur.windspeed + " м/с</div>";
 
     showHourly(hourly);
-    
   } catch (e) {
-    console.error(e);
-    out.innerHTML = "<div class='error-msg'>Не удалось найти город \"" + cityName + "\". Проверьте название.</div>";
-  } finally {
-    // Возвращаем интерфейс
-    input.disabled = false;
-    btn.disabled = false;
-    btn.textContent = "Узнать погоду";
-    input.focus(); // Возвращаем фокус, чтобы можно было искать дальше
+    out.innerHTML = "<div class='error-msg'>Год не найден. Проверьте название и попробуйте ещё раз.</div>".replace("Год", "Город");
   }
 }
 
-// Инициализация
 loadCities();
 </script>
 </body>
