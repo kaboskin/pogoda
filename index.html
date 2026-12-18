@@ -2,80 +2,122 @@
 <html lang="ru">
 <head>
   <meta name="yandex-verification" content="ec4e54540774f7e1" />
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Погода</title>
-<meta name="description" content="Прогноз погоды по городам через Open‑Meteo: температура, ветер, описание погоды. Простой и быстрый виджет.">
-<meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер">
-<link rel="canonical" href="https://kaboskin.github.io/pogoda/">
-<style>
-  body {
-    font-family: Arial, sans-serif;
-    background: #2b6cb0;
-    color: #fff;
-    display: flex;
-    justify-content: center;
-    padding-top: 60px;
-    margin: 0;
-    transition: background 1s;
-  }
-  .card {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 30px;
-    text-align: center;
-    max-width: 320px;
-  }
-  input {
-    font-size: 18px;
-    padding: 10px;
-    border-radius: 8px;
-    border: none;
-    text-align: center;
-    width: 220px;
-  }
-  button {
-    font-size: 18px;
-    padding: 10px 24px;
-    margin-top: 12px;
-    border-radius: 8px;
-    border: none;
-    background: #4CAF50;
-    color: #fff;
-    font-weight: bold;
-  }
-  #result {
-    margin-top: 20px;
-    font-size: 20px;
-    line-height: 1.5;
-  }
-  .temp { font-size: 48px; font-weight: bold; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Погода</title>
+  <meta name="description" content="Прогноз погоды по городам через Open-Meteo: температура, ветер, описание погоды. Простой и быстрый виджет.">
+  <meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер">
+  <link rel="canonical" href="https://kaboskin.github.io/pogoda/">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #2b6cb0;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      padding-top: 60px;
+      margin: 0;
+      transition: background 1s;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 30px;
+      text-align: center;
+      max-width: 480px;
+    }
+    input {
+      font-size: 18px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      text-align: center;
+      width: 220px;
+    }
+    button {
+      font-size: 18px;
+      padding: 10px 24px;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #4CAF50;
+      color: #fff;
+      font-weight: bold;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+    .temp { font-size: 48px; font-weight: bold; }
 
-  /* блок городов внизу */
-  .cities {
-    margin-top: 30px;
-    text-align: left;
-  }
-  .cities h2 {
-    font-size: 18px;
-    text-align: center;
-    margin-bottom: 12px;
-  }
-  .city-item {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 8px;
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .city-item:hover {
-    background: rgba(255, 255, 255, 0.22);
-  }
-  .city-item .city-temp {
-    font-weight: bold;
-  }
-</style>
+    /* блок городов внизу */
+    .cities {
+      margin-top: 30px;
+      text-align: left;
+    }
+    .cities h2, .hours h2 {
+      font-size: 18px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .city-item {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .city-item:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .city-item .city-temp {
+      font-weight: bold;
+    }
+
+    /* блок почасового прогноза */
+    .hours {
+      margin-top: 24px;
+      display: none;
+    }
+    .hours-scroll {
+      display: flex;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hour-box {
+      flex: 0 0 auto;
+      min-width: 62px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 4px;
+      margin-right: 6px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .hour-box.now {
+      background: rgba(255, 255, 255, 0.35);
+      outline: 2px solid #fff;
+    }
+    .hour-box .h-time {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .hour-box .h-temp {
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .hour-box .h-desc {
+      margin: 3px 0;
+      font-size: 16px;
+    }
+    .hour-box .h-wind {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+  </style>
 </head>
 <body>
 <div class="card">
@@ -84,6 +126,11 @@
   <br>
   <button onclick="getWeather()">Узнать погоду</button>
   <div id="result">Введите город и нажмите кнопку</div>
+
+  <div class="hours" id="hours-block">
+    <h2>Прогноз по часам:</h2>
+    <div class="hours-scroll" id="hours-list"></div>
+  </div>
 
   <div class="cities">
     <h2>Погода сейчас в городах:</h2>
@@ -107,14 +154,13 @@ const codes = {
   95: "⛈ Гроза", 96: "⛈ Гроза с градом", 99: "⛈ Сильная гроза с градом"
 };
 
-// цвет фона для каждого типа погоды
 const colors = {
-  sun:  "#2b6cb0",   // ясно — яркий синий
-  part: "#3a5f8a",   // переменная облачность
-  cloud:"#4a5666",   // облачно, туман — сероватый
-  rain: "#2d3748",   // дождь — тёмно-серый
-  snow: "#55708c",   // снег — холодный серо-голубой
-  storm:"#1a202c"    // гроза — почти чёрный
+  sun:  "#2b6cb0",
+  part: "#3a5f8a",
+  cloud:"#4a5666",
+  rain: "#2d3748",
+  snow: "#55708c",
+  storm:"#1a202c"
 };
 
 function bgColor(code) {
@@ -127,7 +173,6 @@ function bgColor(code) {
   return colors.part;
 }
 
-// список городов для блока внизу
 const popularCities = [
   { name: "Москва", lat: 55.7558, lon: 37.6173 },
   { name: "Санкт-Петербург", lat: 59.9391, lon: 30.3159 },
@@ -136,7 +181,7 @@ const popularCities = [
   { name: "Владивосток", lat: 43.1155, lon: 131.8855 }
 ];
 
-// получить погоду по координатам (для блока городов)
+// текущая погода по координатам
 async function fetchWeatherByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
@@ -146,7 +191,43 @@ async function fetchWeatherByCoords(lat, lon) {
   return w.current_weather;
 }
 
-// заполнить блок городов при загрузке страницы
+// почасовой прогноз по координатам (на сегодня)
+async function fetchHourlyByCoords(lat, lon) {
+  const w = await fetch(
+    "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
+    "&longitude=" + lon +
+    "&hourly=temperature_2m,weathercode,windspeed_10m" +
+    "&forecast_days=1&timezone=auto&windspeed_unit=ms"
+  ).then(r => r.json());
+  return w.hourly;
+}
+
+// показать почасовой прогноз квадратиками
+function showHourly(hourly) {
+  const block = document.getElementById("hours-block");
+  const list = document.getElementById("hours-list");
+  block.style.display = "block";
+  list.innerHTML = "";
+
+  const nowHour = new Date().getHours();
+
+  for (let i = 0; i < hourly.time.length; i++) {
+    const box = document.createElement("div");
+    const hour = Number(hourly.time[i].slice(11, 13));
+    box.className = "hour-box" + (hour === nowHour ? " now" : "");
+    box.innerHTML =
+      "<div class='h-time'>" + String(hour).padStart(2, "0") + ":00</div>" +
+      "<div class='h-temp'>" + Math.round(hourly.temperature_2m[i]) + "°</div>" +
+      "<div class='h-desc'>" + (codes[hourly.weathercode[i]] ? codes[hourly.weathercode[i]].split(" ")[0] : "") + "</div>" +
+      "<div class='h-wind'>" + hourly.windspeed_10m[i] + " м/с</div>";
+    list.appendChild(box);
+  }
+
+  // прокрутить к текущему часу
+  const nowBox = list.querySelector(".now");
+  if (nowBox) nowBox.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+}
+
 async function loadCities() {
   const list = document.getElementById("cities-list");
   list.innerHTML = "";
@@ -154,7 +235,6 @@ async function loadCities() {
     const item = document.createElement("div");
     item.className = "city-item";
     item.textContent = c.name + ": загрузка...";
-    // при клике на город — подставить его в поиск и показать погоду
     item.onclick = function() {
       document.getElementById("city").value = c.name;
       getWeather();
@@ -187,14 +267,20 @@ async function getWeather() {
       encodeURIComponent(city) + "&count=1&language=ru&format=json"
     ).then(r => r.json());
 
-    if (!geo.results) { out.textContent = "Город не найден"; return; }
+    if (!geo.results) {
+      out.textContent = "Город не найден";
+      document.getElementById("hours-block").style.display = "none";
+      return;
+    }
     const place = geo.results[0];
     document.title = place.name + " — Погода";
 
-    const cur = await fetchWeatherByCoords(place.latitude, place.longitude);
+    const [cur, hourly] = await Promise.all([
+      fetchWeatherByCoords(place.latitude, place.longitude),
+      fetchHourlyByCoords(place.latitude, place.longitude)
+    ]);
     const desc = codes[cur.weathercode] || "";
 
-    // меняем фон под текущую погоду
     document.body.style.background = bgColor(cur.weathercode);
 
     out.innerHTML =
@@ -202,12 +288,13 @@ async function getWeather() {
       "<div class='temp'>" + cur.temperature + " °C</div>" +
       "<div>" + desc + "</div>" +
       "<div>Ветер: " + cur.windspeed + " м/с</div>";
+
+    showHourly(hourly);
   } catch (e) {
     out.textContent = "Не получилось. Проверь интернет.";
   }
 }
 
-// загрузить блок городов сразу при открытии сайта
 loadCities();
 </script>
 </body>
