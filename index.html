@@ -319,21 +319,17 @@ const popularCities = [
   { name: "Владивосток", lat: 43.1155, lon: 131.8855 }
 ];
 
-// текущая погода + влажность + давление (в одном запросе)
+// текущая погода одним современным запросом: температура, ветер, влажность, давление
 async function fetchWeatherByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
     "&longitude=" + lon +
-    "&current_weather=true" +
-    "&current=relative_humidity_2m,surface_pressure" +
+    "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure" +
     "&windspeed_unit=ms"
   ).then(r => r.json());
 
-  return {
-    ...w.current_weather,
-    humidity: w.current ? w.current.relative_humidity_2m : null,
-    pressure: w.current ? w.current.surface_pressure : null
-  };
+  if (!w.current) throw new Error("Нет данных");
+  return w.current;
 }
 
 // почасовой прогноз по координатам (на сегодня)
@@ -411,11 +407,11 @@ async function loadCities() {
 
     try {
       const cur = await fetchWeatherByCoords(c.lat, c.lon);
-      const desc = codes[cur.weathercode] || "";
+      const desc = codes[cur.weather_code] || "";
       item.innerHTML =
         "<b>" + c.name + "</b><br>" +
-        "<span class='city-temp'>" + cur.temperature + " °C</span> " + desc +
-        "<br>Ветер: " + cur.windspeed + " м/с";
+        "<span class='city-temp'>" + Math.round(cur.temperature_2m) + " °C</span> " + desc +
+        "<br>Ветер: " + cur.wind_speed_10m + " м/с";
     } catch (e) {
       item.textContent = c.name + ": не удалось загрузить";
     }
@@ -436,13 +432,13 @@ async function getWeather() {
       fetchWeatherByCoords(place.latitude, place.longitude),
       fetchHourlyByCoords(place.latitude, place.longitude)
     ]);
-    const desc = codes[cur.weathercode] || "";
+    const desc = codes[cur.weather_code] || "";
 
-    lastWeatherCode = cur.weathercode;
+    lastWeatherCode = cur.weather_code;
     applyTheme();
 
     // иконка в заголовке меняется под текущую погоду
-    document.getElementById("title-icon").textContent = weatherIcon(cur.weathercode);
+    document.getElementById("title-icon").textContent = weatherIcon(cur.weather_code);
 
     // локальное время в этом городе (по его часовому поясу)
     const localTime = new Date().toLocaleTimeString("ru-RU", {
@@ -452,15 +448,16 @@ async function getWeather() {
     });
 
     // давление: API отдаёт в миллибарах (гПа), переводим в мм рт. ст.
-    const pressureMmHg = cur.pressure !== null ? (cur.pressure * 0.75006).toFixed(0) : "—";
+    const pressureMmHg = cur.surface_pressure != null ? (cur.surface_pressure * 0.75006).toFixed(0) : "—";
+    const humidity = cur.relative_humidity_2m != null ? cur.relative_humidity_2m : "—";
 
     out.innerHTML =
       "<div>" + place.name + "</div>" +
       "<div style='font-size:14px; opacity:0.8; margin-bottom:4px;'>Сейчас в городе: " + localTime + "</div>" +
-      "<div class='temp'>" + cur.temperature + " °C</div>" +
+      "<div class='temp'>" + cur.temperature_2m + " °C</div>" +
       "<div>" + desc + "</div>" +
-      "<div>Ветер: " + cur.windspeed + " м/с</div>" +
-      "<div style='font-size:14px; opacity:0.8; margin-top:4px;'>Влажность: " + (cur.humidity !== null ? cur.humidity : "—") + "%</div>" +
+      "<div>Ветер: " + cur.wind_speed_10m + " м/с</div>" +
+      "<div style='font-size:14px; opacity:0.8; margin-top:4px;'>Влажность: " + humidity + "%</div>" +
       "<div style='font-size:14px; opacity:0.8;'>Давление: " + pressureMmHg + " мм рт. ст.</div>";
 
     showHourly(hourly);
