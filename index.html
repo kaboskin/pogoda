@@ -56,24 +56,41 @@
       width: 100%;
       max-width: 480px;
     }
+
+    /* верхняя строка: часы слева, кнопка темы справа */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .clock {
+      font-size: 18px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums; /* чтобы цифры не прыгали */
+      letter-spacing: 1px;
+      padding-left: 4px;
+    }
     /* кнопка переключения темы */
     .theme-btn {
-      display: block;
-      margin: 0 auto 10px;
-      font-size: 14px;
-      padding: 8px 16px;
+      font-size: 13px;
+      padding: 7px 12px;
       border-radius: 20px;
       border: 1px solid rgba(255,255,255,0.4);
       background: var(--card);
       color: var(--fg);
       cursor: pointer;
+      white-space: nowrap;
     }
+
     .card {
       background: var(--card);
       border-radius: 16px;
       padding: 20px;
       text-align: center;
     }
+    h1 { margin: 0 0 14px; }
     input#city {
       font-size: 20px;
       padding: 15px;
@@ -163,11 +180,27 @@
       background: var(--item-hover);
     }
     .city-item .city-temp { font-weight: bold; }
+
+    /* подпись про источник данных */
+    .footer {
+      margin-top: 14px;
+      font-size: 11px;
+      opacity: 0.6;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .footer a {
+      color: inherit;
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
-  <button class="theme-btn" id="themeBtn" onclick="cycleTheme()">🌗 Динамический фон</button>
+
+  <div class="top-bar">
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="theme-btn" id="themeBtn" onclick="cycleTheme()">🌗 Динамический фон</button>
+  </div>
 
   <div class="card">
     <h1><span id="title-icon">🌍</span> Погода</h1>
@@ -186,6 +219,10 @@
         <div class="city-item">Загружаю города...</div>
       </div>
     </div>
+  </div>
+
+  <div class="footer">
+    Данные о погоде и поиске городов: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
   </div>
 </div>
 
@@ -262,6 +299,17 @@ function cycleTheme() {
   localStorage.setItem("themeMode", themeMode);
   applyTheme();
 }
+
+// реальные часы: тикают каждую секунду
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const s = String(now.getSeconds()).padStart(2, "0");
+  document.getElementById("clock").textContent = h + ":" + m + ":" + s;
+}
+setInterval(updateClock, 1000);
+updateClock();
 
 const popularCities = [
   { name: "Москва", lat: 55.7558, lon: 37.6173 },
