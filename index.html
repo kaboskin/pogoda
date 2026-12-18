@@ -322,7 +322,7 @@ async function fetchWeatherByCoords(lat, lon) {
   return w.current;
 }
 
-// ИСПРАВЛЕНО: возвращаем весь ответ API, а не только hourly —
+// НОВОЕ: возвращаем весь ответ API, а не только hourly —
 // оттуда берём utc_offset_seconds (сдвиг времени выбранного города)
 async function fetchHourlyByCoords(lat, lon) {
   const w = await fetch(
@@ -345,15 +345,13 @@ async function geocode(cityName) {
   return geo.results[0];
 }
 
-// ИСПРАВЛЕНО: second-параметр offsetSec — сдвиг времени города в секундах.
-// Подсветка «сейчас» теперь считается по времени ГОРОДА, а не телефона.
+// ИСПРАВЛЕНО: подсветка «сейчас» считается по времени города, а не телефона
 function showHourly(hourly, offsetSec) {
   const block = document.getElementById("hours-block");
   const list = document.getElementById("hours-list");
   block.style.display = "block";
   list.innerHTML = "";
 
-  // текущий час в выбранном городе (с учётом его часового пояса)
   const nowCityHour = new Date(Date.now() + offsetSec * 1000).getUTCHours();
 
   for (let i = 0; i < hourly.time.length; i++) {
@@ -419,7 +417,6 @@ async function getWeather() {
     const place = await geocode(city);
     document.title = place.name + " — Погода";
 
-    // ИСПРАВЛЕНО: hw — весь ответ с почасовым прогнозом
     const [cur, hw] = await Promise.all([
       fetchWeatherByCoords(place.latitude, place.longitude),
       fetchHourlyByCoords(place.latitude, place.longitude)
@@ -432,10 +429,19 @@ async function getWeather() {
 
     document.getElementById("title-icon").textContent = weatherIcon(cur.weather_code);
 
+    // локальное время в этом городе (по его часовому поясу)
     const localTime = new Date().toLocaleTimeString("ru-RU", {
       timeZone: place.timezone,
       hour: "2-digit",
       minute: "2-digit"
+    });
+
+    // НОВОЕ: локальная дата в этом городе (число/месяц/год)
+    const localDate = new Date().toLocaleDateString("ru-RU", {
+      timeZone: place.timezone,
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
     });
 
     const pressureMmHg = cur.surface_pressure != null ? (cur.surface_pressure * 0.75006).toFixed(0) : "—";
@@ -443,7 +449,7 @@ async function getWeather() {
 
     out.innerHTML =
       "<div>" + place.name + "</div>" +
-      "<div style='font-size:14px; opacity:0.8; margin-bottom:4px;'>Сейчас в городе: " + localTime + "</div>" +
+      "<div style='font-size:14px; opacity:0.8; margin-bottom:4px;'>Сейчас в городе: " + localDate + ", " + localTime + "</div>" +
       "<div class='temp'>" + cur.temperature_2m + " °C</div>" +
       "<div>" + desc + "</div>" +
       "<div>Ветер: " + cur.wind_speed_10m + " м/с</div>" +
