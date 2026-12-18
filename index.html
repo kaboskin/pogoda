@@ -5,8 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Погода</title>
-  <meta name="description" content="Прогноз погоды в любом городе мира: температура, ветер, почасовой прогноз. Просто введите название города.">
-  <meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер">
+  <meta name="description" content="Прогноз погоды в любом городе мира: температура, ветер, влажность, давление, почасовой прогноз.">
+  <meta name="keywords" content="погода, прогноз погоды, погода онлайн, температура, ветер, влажность, давление">
   <link rel="canonical" href="https://kaboskin.github.io/pogoda/">
   <style>
     /* цвета по умолчанию (динамический режим) */
@@ -68,7 +68,7 @@
     .clock {
       font-size: 18px;
       font-weight: bold;
-      font-variant-numeric: tabular-nums; /* чтобы цифры не прыгали */
+      font-variant-numeric: tabular-nums;
       letter-spacing: 1px;
       padding-left: 4px;
     }
@@ -319,15 +319,24 @@ const popularCities = [
   { name: "Владивосток", lat: 43.1155, lon: 131.8855 }
 ];
 
+// текущая погода + влажность + давление (в одном запросе)
 async function fetchWeatherByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
     "&longitude=" + lon +
-    "&current_weather=true&windspeed_unit=ms"
+    "&current_weather=true" +
+    "&current=relative_humidity_2m,surface_pressure" +
+    "&windspeed_unit=ms"
   ).then(r => r.json());
-  return w.current_weather;
+
+  return {
+    ...w.current_weather,
+    humidity: w.current ? w.current.relative_humidity_2m : null,
+    pressure: w.current ? w.current.surface_pressure : null
+  };
 }
 
+// почасовой прогноз по координатам (на сегодня)
 async function fetchHourlyByCoords(lat, lon) {
   const w = await fetch(
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
@@ -338,6 +347,7 @@ async function fetchHourlyByCoords(lat, lon) {
   return w.hourly;
 }
 
+// поиск города по названию (Open-Meteo, работает по-русски)
 async function geocode(cityName) {
   const geo = await fetch(
     "https://geocoding-api.open-meteo.com/v1/search?name=" +
@@ -349,6 +359,7 @@ async function geocode(cityName) {
   return geo.results[0];
 }
 
+// показать почасовой прогноз квадратиками
 function showHourly(hourly) {
   const block = document.getElementById("hours-block");
   const list = document.getElementById("hours-list");
@@ -383,6 +394,7 @@ function showHourly(hourly) {
   }
 }
 
+// заполнить блок городов при загрузке страницы
 async function loadCities() {
   const list = document.getElementById("cities-list");
   list.innerHTML = "";
@@ -432,11 +444,24 @@ async function getWeather() {
     // иконка в заголовке меняется под текущую погоду
     document.getElementById("title-icon").textContent = weatherIcon(cur.weathercode);
 
+    // локальное время в этом городе (по его часовому поясу)
+    const localTime = new Date().toLocaleTimeString("ru-RU", {
+      timeZone: place.timezone,
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+
+    // давление: API отдаёт в миллибарах (гПа), переводим в мм рт. ст.
+    const pressureMmHg = cur.pressure !== null ? (cur.pressure * 0.75006).toFixed(0) : "—";
+
     out.innerHTML =
       "<div>" + place.name + "</div>" +
+      "<div style='font-size:14px; opacity:0.8; margin-bottom:4px;'>Сейчас в городе: " + localTime + "</div>" +
       "<div class='temp'>" + cur.temperature + " °C</div>" +
       "<div>" + desc + "</div>" +
-      "<div>Ветер: " + cur.windspeed + " м/с</div>";
+      "<div>Ветер: " + cur.windspeed + " м/с</div>" +
+      "<div style='font-size:14px; opacity:0.8; margin-top:4px;'>Влажность: " + (cur.humidity !== null ? cur.humidity : "—") + "%</div>" +
+      "<div style='font-size:14px; opacity:0.8;'>Давление: " + pressureMmHg + " мм рт. ст.</div>";
 
     showHourly(hourly);
   } catch (e) {
