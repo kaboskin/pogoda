@@ -223,9 +223,15 @@ function showHourly(hourly) {
     list.appendChild(box);
   }
 
-  // прокрутить к текущему часу
+  // прокрутить к текущему часу (только внутри строки, страницу не двигаем)
   const nowBox = list.querySelector(".now");
-  if (nowBox) nowBox.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  if (nowBox) {
+    const container = document.getElementById("hours-list");
+    container.scrollTo({
+      left: nowBox.offsetLeft - container.clientWidth / 2 + nowBox.clientWidth / 2,
+      behavior: "smooth"
+    });
+  }
 }
 
 async function loadCities() {
